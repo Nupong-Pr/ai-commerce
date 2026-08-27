@@ -4,23 +4,55 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 @AGENTS.md
 
+## Build status
+
+Following the plan at `~/.claude/plans/c-users-a1o1t-downloads-prd-ecommerce-m-abundant-rabin.md`
+(full-stack Thai e-commerce MVP + AI product assistant, per `~/Downloads/prd-ecommerce-mvp.md`).
+
+- **Done & committed:** Phase 0 (infra/tooling), Phase 1 (Auth.js credentials auth),
+  Phase 2 (storefront browse/search/filter, client cart, admin product + category CRUD,
+  MinIO image upload), and the `/` marketing landing page.
+- **Next:** Phase 3 — checkout + order creation (stock-decrementing transaction),
+  order history, admin order management + sales dashboard. Then Phase 4 (AI chat / RAG /
+  OpenWebUI) and Phase 5 (deploy prep).
+- Work phase by phase; stop for review at each phase boundary.
+
 ## Commands
 
-- `npm run dev` — start the dev server (http://localhost:3000). Running `next dev` also regenerates the agent-rules block in `AGENTS.md`; commit that change with your work rather than reverting it.
-- `npm run build` — production build.
-- `npm run start` — serve the production build.
-- `npm run lint` — ESLint (flat config, `eslint-config-next` core-web-vitals + typescript).
+```bash
+docker compose up -d      # Postgres + MinIO (needed before dev/seed)
+npm run db:migrate        # apply Prisma migrations (prisma migrate dev)
+npm run db:seed           # 4 categories, 20 Thai products, 2 users
+npm run dev               # Next dev server (Turbopack); autoPort — not fixed to 3000
+npm run build             # production build
+npm run typecheck         # tsc --noEmit
+npm run lint              # eslint (flat config)
+npm test                  # vitest run (unit)
+npm run test:e2e          # playwright
+npm run db:studio         # Prisma Studio
+```
 
-There is no test runner configured.
+- Seed logins: `admin@example.com` / `customer@example.com`, password `password123`.
+- `next dev` rewrites the managed block in `AGENTS.md` — commit that with your work, don't revert it.
+- After adding/removing routes, stale `.next/dev/types` can break `typecheck`; `rm -rf .next/dev .next/types && npx next typegen` fixes it.
 
 ## Architecture
 
-Bare `create-next-app` scaffold. Next.js **16.3.3** (App Router), React **19.2.8**, Tailwind CSS **v4**, TypeScript strict mode.
+Next.js **16.3.3** (App Router), React 19.2, Tailwind v4, TypeScript strict. Path alias `@/*` → `src/*`.
 
-- **App code lives in `src/app/`.** Path alias `@/*` → `src/*`.
-- **App Router only** — `src/app/layout.tsx` is the root layout, `src/app/page.tsx` the home route. No `pages/` directory.
-- **Tailwind v4** — configured entirely through `src/app/globals.css` (`@import "tailwindcss"`) and `postcss.config.mjs`. There is no `tailwind.config.*` file.
-- **Fonts** — Geist / Geist Mono loaded via `next/font/google` in the root layout, exposed as CSS variables `--font-geist-sans` / `--font-geist-mono`.
-- **Generated global types** — the root layout uses `LayoutProps<"/">`, a type Next 16 generates per-route. Route/props helper types like this are ambient; do not import them. Regenerated on `next dev` / `next build`.
+- **Next 16 specifics:** `params`/`searchParams`/`cookies()` are async; middleware is `proxy.ts` (Node runtime); route handlers uncached by default; `revalidatePath`/`revalidateTag` after mutations. `cacheComponents` is **not** enabled. Consult `node_modules/next/dist/docs/` before framework work.
+- **DB:** Prisma 6 + Postgres. Schema in `prisma/schema.prisma`; HMR-safe client in `src/lib/prisma.ts`. Local Postgres now → Neon later via `DATABASE_URL` only (add `@prisma/adapter-neon` in `prisma.ts` at that point).
+- **Auth:** Auth.js v5 (`next-auth@beta`), Credentials + bcrypt, JWT sessions, `role` on the token. Split config: `src/auth.config.ts` (edge-safe) + `src/auth.ts` (Node). `proxy.ts` gates `/admin`, `/checkout`, `/orders`. Server-side re-checks via `src/lib/dal.ts` (`requireUser` / `requireAdmin`, React `cache`).
+- **Data access:** all reads go through `src/lib/dal.ts` (`server-only`, cached) returning DTOs from `src/lib/dto.ts` (Prisma `Decimal` → `number` before crossing to Client Components). Pure query builders in `src/lib/product-query.ts` (unit-tested). Mutations are server actions in `src/lib/actions/*` — always `requireAdmin()` + Zod (`src/lib/validations/*`) inside each.
+- **Storefront:** route group `src/app/(storefront)/`. `/` = landing page, `/products` = list (URL-driven search `?q=` / `?category=` / `?sort=` / `?page=`), `/products/[id]` = detail, `/cart`, `/checkout` (Phase 3).
+- **Cart:** client-only. Pure reducer `src/lib/cart.ts`; `CartProvider` (`src/components/storefront/cart-provider.tsx`) persists to `localStorage`, SSR-safe via `useSyncExternalStore`. Becomes an `Order` at checkout — no cart tables.
+- **Admin:** `src/app/admin/` (role-gated layout). Product + category CRUD live; `/admin/orders` and the dashboard are Phase 3 stubs.
+- **Storage:** `src/lib/storage.ts` is the only S3-aware module. `POST /api/uploads` (admin) issues a presigned PUT to MinIO; browser uploads directly. MinIO → Garage later via `S3_*` env only.
+- **AI chat:** `src/components/storefront/chat-widget.tsx` is a placeholder until Phase 4 (Vercel AI SDK + `@ai-sdk/openai-compatible` against OpenWebUI, mock provider locally).
+- **UI:** small primitives in `src/components/ui/` (`Button` + `buttonClasses` for link-as-button). Thai copy throughout. Prices via `formatBaht` in `src/lib/utils.ts`.
 
-Because this Next.js major has breaking changes from older versions, consult `node_modules/next/dist/docs/` (`01-app`, `03-architecture`) before writing framework code, as `AGENTS.md` instructs.
+## Landing page design
+
+`design/*.dc.html` + `canvas.json` are the source for the published design canvas
+(Direction A, the chosen direction). The seeded `design/ai-commerce-landing.html` is
+gitignored (large generated payload) — reseed with the `design` skill helper.

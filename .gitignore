@@ -43,3 +43,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# agent-skills: commit skill sources + lockfile; regenerate the .claude/skills symlinks
+.claude/skills/

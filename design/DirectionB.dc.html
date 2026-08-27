@@ -1,0 +1,123 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Sarabun:wght@400;500&display=swap">
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    body{margin:0;font-family:"Sarabun",system-ui,"Noto Sans Thai",sans-serif;background:#ffffff;color:#18181b;line-height:1.6}
+    h1,h2,h3,p{margin:0;font-family:"Chakra Petch","Sarabun",system-ui,sans-serif}
+    a{color:oklch(0.55 0.18 275);text-decoration:none}
+    a:hover{color:oklch(0.45 0.18 275)}
+    .dash{border:2px dashed #d4d4d8;background:#fafafa;color:#a1a1aa;font-size:12px;display:flex;align-items:center;justify-content:center;border-radius:10px;text-align:center;padding:8px}
+    .sec{max-width:1160px;margin:0 auto;padding:72px 48px}
+    .chip{border:1px solid rgba(255,255,255,0.25);color:#e4e4e7;border-radius:999px;padding:9px 16px;font-size:13px}
+  </style>
+</helmet>
+
+<div style="width:1440px;background:#ffffff">
+
+  <!-- hero (dark) -->
+  <div style="background:oklch(0.17 0.02 275);color:#fafafa">
+    <div style="display:flex;align-items:center;justify-content:space-between;max-width:1160px;margin:0 auto;padding:22px 48px">
+      <div style="font-size:18px;font-weight:700;font-family:'Chakra Petch',sans-serif">AI&nbsp;Commerce</div>
+      <div style="display:flex;align-items:center;gap:24px;font-size:14px;color:#d4d4d8">
+        <span>สินค้าทั้งหมด</span><span>หมวดหมู่</span>
+        <span style="background:oklch(0.55 0.18 275);color:#fff;border-radius:8px;padding:9px 16px">เข้าสู่ระบบ</span>
+      </div>
+    </div>
+
+    <div style="max-width:860px;margin:0 auto;padding:96px 48px 104px;display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center">
+      <div style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:oklch(0.72 0.12 275)">ผู้ช่วยช้อปปิ้งด้วย AI</div>
+      <h1 style="font-size:46px;line-height:1.16;font-weight:700;letter-spacing:-0.01em;text-wrap:balance">ถามได้ทุกอย่างเรื่องสินค้า แล้วให้&nbsp;AI พาไปเจอของที่ใช่</h1>
+      <p style="font-size:17px;color:#d4d4d8;max-width:600px;font-family:'Sarabun',sans-serif">พิมพ์คำถามเป็นภาษาพูด ระบบดึงข้อมูลจากสต๊อกจริงมาตอบแบบเรียลไทม์ พร้อมลิงก์ไปหน้าสินค้า</p>
+
+      <div style="display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:12px 12px 12px 18px;width:100%;max-width:620px;margin-top:6px">
+        <span style="color:#a1a1aa;font-size:15px;flex:1;text-align:left;font-family:'Sarabun',sans-serif">ลองพิมพ์: มีเสื้อสีดำไซส์ M ไหม</span>
+        <span style="background:oklch(0.55 0.18 275);color:#fff;border-radius:10px;padding:11px 18px;font-size:14px;font-weight:600">ถาม</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
+        <span class="chip">รองเท้าวิ่งงบไม่เกิน ฿1,500</span>
+        <span class="chip">กระเป๋าใส่โน้ตบุ๊ก 15 นิ้ว</span>
+        <span class="chip">เทียบเสื้อยืด 2 รุ่น</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- mock conversation -->
+  <section class="sec" style="display:flex;flex-direction:column;gap:24px">
+    <h2 style="font-size:26px;font-weight:700;letter-spacing:-0.01em">ตอบจากข้อมูลสินค้าจริง ไม่ใช่การเดา</h2>
+    <div style="display:flex;flex-direction:column;gap:16px;background:#fafafa;border:1px solid #e4e4e7;border-radius:16px;padding:28px;max-width:820px">
+      <div style="align-self:flex-end;background:oklch(0.17 0.02 275);color:#fff;border-radius:14px 14px 4px 14px;padding:12px 16px;font-size:14px;max-width:70%">รองเท้าใส่เดินทั่วไป งบไม่เกิน 1,500 มีรุ่นไหนบ้าง</div>
+      <div style="align-self:flex-start;background:#fff;border:1px solid #e4e4e7;border-radius:14px 14px 14px 4px;padding:16px;font-size:14px;max-width:82%;display:flex;flex-direction:column;gap:12px">
+        <span>ตอนนี้มีในสต๊อก 2 รุ่นที่เข้าเกณฑ์ครับ</span>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+          <div style="display:flex;flex-direction:column;gap:8px;border:1px solid #e4e4e7;border-radius:10px;padding:12px"><div class="dash" style="min-height:96px">รูปภาพ</div><div style="font-weight:600;font-family:'Sarabun',sans-serif">รองเท้าผ้าใบสีขาว</div><div style="color:#52525b">฿1,290 · เหลือ 22 ชิ้น</div></div>
+          <div style="display:flex;flex-direction:column;gap:8px;border:1px solid #e4e4e7;border-radius:10px;padding:12px"><div class="dash" style="min-height:96px">รูปภาพ</div><div style="font-weight:600;font-family:'Sarabun',sans-serif">รองเท้าแตะหูหนีบ</div><div style="color:#52525b">฿250 · เหลือ 50 ชิ้น</div></div>
+        </div>
+        <span style="font-size:12px;color:#a1a1aa">ตอบจากสต๊อกจริง • อัปเดตล่าสุดวันนี้</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- value props -->
+  <div style="background:#fafafa;border-top:1px solid #e4e4e7;border-bottom:1px solid #e4e4e7">
+    <section class="sec" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="oklch(0.55 0.18 275)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        <div style="font-size:16px;font-weight:600">ไม่เดา — ตอบจากสต๊อกจริง</div>
+        <div style="font-size:14px;color:#52525b">ทุกคำตอบอ้างอิงชื่อ ราคา และจำนวนคงเหลือจากฐานข้อมูล</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="oklch(0.55 0.18 275)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg>
+        <div style="font-size:16px;font-weight:600">ตอบทันทีแบบ streaming</div>
+        <div style="font-size:14px;color:#52525b">เห็นคำตอบไหลออกมาทีละคำ ไม่ต้องรอโหลดทั้งก้อน</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="oklch(0.55 0.18 275)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>
+        <div style="font-size:16px;font-weight:600">ลิงก์ตรงไปหน้าสินค้า</div>
+        <div style="font-size:14px;color:#52525b">กดจากคำตอบไปหน้าสินค้าและเพิ่มลงตะกร้าได้เลย</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- browse yourself -->
+  <section class="sec" style="display:flex;flex-direction:column;gap:24px">
+    <div style="display:flex;align-items:baseline;justify-content:space-between">
+      <h2 style="font-size:24px;font-weight:700;letter-spacing:-0.01em">หรือเลือกดูเองก็ได้</h2>
+      <span style="font-size:14px;color:oklch(0.55 0.18 275)">สินค้าทั้งหมด →</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px">
+      <div style="display:flex;flex-direction:column;gap:8px"><div class="dash" style="min-height:190px">รูปภาพ</div><div style="font-size:14px;font-weight:600">เสื้อยืดคอกลมสีดำ</div><div style="font-size:14px;color:#52525b">฿290</div></div>
+      <div style="display:flex;flex-direction:column;gap:8px"><div class="dash" style="min-height:190px">รูปภาพ</div><div style="font-size:14px;font-weight:600">เสื้อเชิ้ตอ็อกซ์ฟอร์ดสีฟ้า</div><div style="font-size:14px;color:#52525b">฿690</div></div>
+      <div style="display:flex;flex-direction:column;gap:8px"><div class="dash" style="min-height:190px">รูปภาพ</div><div style="font-size:14px;font-weight:600">กระเป๋าผ้าแคนวาส</div><div style="font-size:14px;color:#52525b">฿320</div></div>
+      <div style="display:flex;flex-direction:column;gap:8px"><div class="dash" style="min-height:190px">รูปภาพ</div><div style="font-size:14px;font-weight:600">นาฬิกาข้อมือสายหนัง</div><div style="font-size:14px;color:#52525b">฿1,990</div></div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <div style="background:oklch(0.55 0.18 275);color:#fff">
+    <div style="max-width:900px;margin:0 auto;padding:64px 48px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center">
+      <div style="font-size:26px;font-weight:700;letter-spacing:-0.01em">เริ่มคุยกับผู้ช่วย AI</div>
+      <div style="font-size:15px;color:rgba(255,255,255,0.85);font-family:'Sarabun',sans-serif">ถามคำถามแรกได้เลย ไม่ต้องสมัครสมาชิก</div>
+      <span style="background:#fff;color:oklch(0.4 0.18 275);border-radius:8px;padding:14px 30px;font-size:15px;font-weight:700;margin-top:6px">เปิดแชท</span>
+    </div>
+  </div>
+
+  <!-- footer -->
+  <div style="background:oklch(0.17 0.02 275);color:#a1a1aa">
+    <div style="max-width:1160px;margin:0 auto;padding:44px 48px;display:flex;align-items:center;justify-content:space-between;font-size:13px">
+      <span style="font-size:15px;font-weight:700;color:#fff;font-family:'Chakra Petch',sans-serif">AI Commerce</span>
+      <span>สินค้าทั้งหมด · หมวดหมู่ · วิธีสั่งซื้อ · การจัดส่ง · เข้าสู่ระบบ</span>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "pages": [
+    { "id": "page-1", "name": "หน้า Landing" },
+    { "id": "page-2", "name": "ทิศทางที่ไม่เลือก" }
+  ],
+  "artboards": [
+    { "file": "Main.dc.html", "x": 0, "y": 0, "w": 1440, "h": 3000, "title": "AI Commerce — หน้า Landing", "page": "page-1" },
+    { "file": "DirectionB.dc.html", "x": 0, "y": 0, "w": 1440, "h": 2800, "title": "Direction B · AI-first (ไม่เลือก)", "page": "page-2" },
+    { "file": "DirectionC.dc.html", "x": 1560, "y": 0, "w": 1440, "h": 3400, "title": "Direction C · Warm editorial (ไม่เลือก)", "page": "page-2" }
+  ],
+  "annotations": [
+    { "id": "note-a", "x": 0, "y": -170, "w": 520, "text": "หน้า Landing — Direction A (เวอร์ชันจริง)\nโทน/ฟอนต์/ปุ่ม/มุมโค้ง อิงจากดีไซน์ที่แอปใช้อยู่ (Geist, โทนเทา-ขาว, ปุ่มดำ rounded-md). ชื่อสินค้าและราคาเป็นข้อมูลจริงจาก seed. กล่องภาพเป็น placeholder รอรูปจริง. เป็น static mockup ไม่ใช่ prototype.", "page": "page-1" },
+    { "id": "note-b", "x": 0, "y": -150, "w": 480, "text": "B · AI-first — เก็บไว้อ้างอิง ไม่ได้เลือกใช้", "page": "page-2" },
+    { "id": "note-c", "x": 1560, "y": -150, "w": 480, "text": "C · Warm editorial — เก็บไว้อ้างอิง ไม่ได้เลือกใช้", "page": "page-2" }
+  ],
+  "launch": { "view": "canvas", "page": "page-1" }
+}

@@ -32,9 +32,13 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
+
+# design canvas — large generated payload (regenerate from design/*.dc.html)
+/design/ai-commerce-landing.html
 
 # typescript
 *.tsbuildinfo

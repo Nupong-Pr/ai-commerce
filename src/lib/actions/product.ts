@@ -73,7 +73,7 @@ export async function createProduct(
     },
   });
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   revalidatePath("/admin/products");
   redirect("/admin/products");
 }
@@ -110,7 +110,7 @@ export async function updateProduct(
     },
   });
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   revalidatePath("/admin/products");
   revalidatePath(`/products/${id}`);
   redirect("/admin/products");
@@ -132,14 +132,14 @@ export async function deleteProduct(
     ) {
       // Referenced by an order — hide instead of hard-deleting.
       await prisma.product.update({ where: { id }, data: { isActive: false } });
-      revalidatePath("/");
+      revalidatePath("/", "layout");
       revalidatePath("/admin/products");
       return { error: "สินค้านี้มีอยู่ในคำสั่งซื้อแล้ว จึงถูกซ่อนแทนการลบ" };
     }
     throw error;
   }
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   revalidatePath("/admin/products");
   redirect("/admin/products");
 }

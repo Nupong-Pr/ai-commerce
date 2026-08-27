@@ -58,7 +58,7 @@ export async function createCategory(
     throw error;
   }
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   revalidatePath("/admin/categories");
   return { ok: true };
 }
@@ -96,7 +96,7 @@ export async function updateCategory(
     throw error;
   }
 
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   revalidatePath("/admin/categories");
   return { ok: true };
 }
@@ -114,7 +114,7 @@ export async function deleteCategory(
   }
 
   await prisma.category.delete({ where: { id } });
-  revalidatePath("/");
+  revalidatePath("/", "layout");
   revalidatePath("/admin/categories");
   return { ok: true };
 }

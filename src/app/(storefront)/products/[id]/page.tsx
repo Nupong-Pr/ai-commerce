@@ -25,14 +25,14 @@ export default async function ProductDetailPage({ params }: Props) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <nav className="mb-6 text-sm text-gray-500">
-        <Link href="/" className="hover:text-gray-900">
+        <Link href="/products" className="hover:text-gray-900">
           สินค้าทั้งหมด
         </Link>
         {product.categoryName ? (
           <>
             <span className="mx-2">/</span>
             <Link
-              href={`/?category=${product.categorySlug}`}
+              href={`/products?category=${product.categorySlug}`}
               className="hover:text-gray-900"
             >
               {product.categoryName}

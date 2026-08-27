@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { useCart } from "@/components/storefront/cart-provider";
 import { ProductImage } from "@/components/storefront/product-image";
-import { Button, buttonClasses } from "@/components/ui/button";
+import { buttonClasses } from "@/components/ui/button";
 import { formatBaht } from "@/lib/utils";
 
 export function CartDrawer() {
@@ -51,9 +51,13 @@ export function CartDrawer() {
         {items.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 px-5 text-center">
             <p className="text-sm text-gray-500">ยังไม่มีสินค้าในตะกร้า</p>
-            <Button variant="outline" size="sm" onClick={closeCart}>
+            <Link
+              href="/products"
+              onClick={closeCart}
+              className={buttonClasses({ variant: "outline", size: "sm" })}
+            >
               เลือกซื้อสินค้า
-            </Button>
+            </Link>
           </div>
         ) : (
           <>

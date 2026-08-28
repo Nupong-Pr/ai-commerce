@@ -4,8 +4,13 @@ import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
+import { AI_UNAVAILABLE_MESSAGE } from "@/lib/ai/copy";
 
-const SUGGESTIONS = ["รองเท้าวิ่งมีรุ่นไหนบ้าง", "กระเป๋าเป้ราคาเท่าไหร่", "มีเสื้อฮู้ดดี้ไหม"];
+// Keep the product keyword as its own word — retrieval tokenises on spaces.
+const SUGGESTIONS = ["รองเท้าวิ่ง มีรุ่นไหน", "กระเป๋าเป้ ราคาเท่าไหร่", "เสื้อฮู้ดดี้ มีสีอะไร"];
+
+// Created once — a new transport per render would churn the chat connection.
+const chatTransport = new DefaultChatTransport({ api: "/api/chat" });
 
 const PRODUCT_PATH_SPLIT = /(\/products\/[a-zA-Z0-9]+)/g;
 const PRODUCT_PATH_EXACT = /^\/products\/[a-zA-Z0-9]+$/;
@@ -31,20 +36,32 @@ export function ChatWidget() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Only auto-follow the stream while the user is already near the bottom, so
+  // scrolling up to re-read history isn't fought on every token.
+  const stickToBottom = useRef(true);
 
   const { messages, sendMessage, status, error, stop } = useChat({
-    transport: new DefaultChatTransport({ api: "/api/chat" }),
+    transport: chatTransport,
   });
 
   const busy = status === "submitted" || status === "streaming";
 
+  function onScroll() {
+    const el = scrollRef.current;
+    if (!el) return;
+    stickToBottom.current =
+      el.scrollHeight - el.clientHeight - el.scrollTop < 40;
+  }
+
   useEffect(() => {
+    if (!stickToBottom.current) return;
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [messages, status]);
 
   function submit(text: string) {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
+    stickToBottom.current = true;
     sendMessage({ text: trimmed });
     setInput("");
   }
@@ -69,6 +86,7 @@ export function ChatWidget() {
 
           <div
             ref={scrollRef}
+            onScroll={onScroll}
             className="chat-scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4"
           >
             {messages.length === 0 ? (
@@ -124,7 +142,7 @@ export function ChatWidget() {
             {error ? (
               <div className="text-left">
                 <div className="inline-block max-w-[85%] rounded-2xl bg-red-50 px-3 py-2 text-sm text-red-700">
-                  ขออภัยค่ะ ตอนนี้ผู้ช่วย AI ไม่พร้อมใช้งานชั่วคราว กรุณาลองใหม่อีกครั้ง
+                  {AI_UNAVAILABLE_MESSAGE}
                 </div>
               </div>
             ) : null}

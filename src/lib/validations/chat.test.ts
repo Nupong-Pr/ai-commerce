@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { chatRequestSchema, lastUserText } from "./chat";
+import { chatMessageSchema, chatRequestSchema, lastUserText, type ChatMessage } from "./chat";
 
-const msg = (role: string, text: string) => ({
-  id: crypto.randomUUID(),
-  role,
-  parts: [{ type: "text", text }],
-});
+const msg = (role: string, text: string): ChatMessage =>
+  chatMessageSchema.parse({
+    id: crypto.randomUUID(),
+    role,
+    parts: [{ type: "text", text }],
+  });
 
 describe("chatRequestSchema", () => {
   it("accepts a normal useChat body", () => {
@@ -22,12 +23,21 @@ describe("chatRequestSchema", () => {
 
   it("rejects an unknown role", () => {
     expect(
-      chatRequestSchema.safeParse({ messages: [msg("robot", "hi")] }).success,
+      chatRequestSchema.safeParse({
+        messages: [{ id: "1", role: "robot", parts: [{ type: "text", text: "hi" }] }],
+      }).success,
     ).toBe(false);
   });
 
   it("caps the number of messages", () => {
-    const messages = Array.from({ length: 41 }, () => msg("user", "x"));
+    const messages = Array.from({ length: 21 }, () => msg("user", "x"));
+    expect(chatRequestSchema.safeParse({ messages }).success).toBe(false);
+  });
+
+  it("rejects an over-long text part", () => {
+    const messages = [
+      { id: "1", role: "user", parts: [{ type: "text", text: "x".repeat(2001) }] },
+    ];
     expect(chatRequestSchema.safeParse({ messages }).success).toBe(false);
   });
 
@@ -49,17 +59,24 @@ describe("lastUserText", () => {
       msg("assistant", "สวัสดีค่ะ"),
       msg("user", "มีกระเป๋าเป้ไหม"),
     ];
-    expect(lastUserText(messages as never)).toBe("มีกระเป๋าเป้ไหม");
+    expect(lastUserText(messages)).toBe("มีกระเป๋าเป้ไหม");
   });
 
   it("joins multiple text parts", () => {
-    const messages = [
-      { id: "1", role: "user", parts: [{ type: "text", text: "รองเท้า" }, { type: "text", text: "วิ่ง" }] },
+    const messages: ChatMessage[] = [
+      {
+        id: "1",
+        role: "user",
+        parts: [
+          { type: "text", text: "รองเท้า" },
+          { type: "text", text: "วิ่ง" },
+        ],
+      },
     ];
-    expect(lastUserText(messages as never)).toBe("รองเท้า วิ่ง");
+    expect(lastUserText(messages)).toBe("รองเท้า วิ่ง");
   });
 
   it("returns empty string when there is no user message", () => {
-    expect(lastUserText([msg("assistant", "hi")] as never)).toBe("");
+    expect(lastUserText([msg("assistant", "hi")])).toBe("");
   });
 });

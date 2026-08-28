@@ -8,14 +8,14 @@ import { z } from "zod";
 const uiPartSchema = z
   .object({
     type: z.string(),
-    text: z.string().max(8000).optional(),
+    text: z.string().max(2000).optional(),
   })
   .loose();
 
 export const chatMessageSchema = z.object({
   id: z.string().optional(),
   role: z.enum(["system", "user", "assistant"]),
-  parts: z.array(uiPartSchema).max(50),
+  parts: z.array(uiPartSchema).max(20),
 });
 
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
@@ -23,7 +23,7 @@ export type ChatMessage = z.infer<typeof chatMessageSchema>;
 export const chatRequestSchema = z
   .object({
     id: z.string().optional(),
-    messages: z.array(chatMessageSchema).min(1).max(40),
+    messages: z.array(chatMessageSchema).min(1).max(20),
   })
   .loose();
 

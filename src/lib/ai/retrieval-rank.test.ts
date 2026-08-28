@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { rankProducts, tokenizeQuery } from "./retrieval";
+import { rankProducts, tokenizeQuery } from "./retrieval-rank";
 
 describe("tokenizeQuery", () => {
   it("lowercases, drops punctuation and short tokens", () => {

@@ -7,6 +7,8 @@ import { expect, test, type Page } from "@playwright/test";
  */
 
 async function login(page: Page, email: string) {
+  // Drop any existing session so re-logging in as a different user works.
+  await page.context().clearCookies();
   await page.goto("/login");
   await page.getByLabel("อีเมล").fill(email);
   await page.getByLabel("รหัสผ่าน").fill("password123");
@@ -19,13 +21,25 @@ test("customer completes a purchase and admin advances the status", async ({
 }) => {
   await login(page, "customer@example.com");
 
-  // Add the first in-stock product to the cart.
-  await page.goto("/products");
-  await page.locator('a[href^="/products/"]').first().click();
-  await page.getByRole("button", { name: "เพิ่มลงตะกร้า" }).click();
+  // Open a known in-stock product and add it to the cart.
+  await page.goto(`/products?q=${encodeURIComponent("รองเท้าวิ่ง")}`);
+  await page.getByRole("link", { name: /รองเท้าวิ่ง/ }).first().click();
+  await page.waitForURL(/\/products\/[a-z0-9]+$/i);
+  // The detail page's main add button comes before the "related products" list.
+  await page.getByRole("button", { name: "เพิ่มลงตะกร้า" }).first().click();
+  await expect(page.getByRole("button", { name: /ตะกร้าสินค้า \(\d+/ })).toBeVisible();
+  // Wait for the cart to be persisted before we navigate away.
+  await page.waitForFunction(() => {
+    try {
+      return JSON.parse(localStorage.getItem("ai-commerce-cart-v1") ?? "{}").items?.length > 0;
+    } catch {
+      return false;
+    }
+  });
 
   // Checkout.
   await page.goto("/checkout");
+  await expect(page.getByRole("heading", { name: "ชำระเงิน" })).toBeVisible();
   await page.getByLabel("ชื่อผู้รับ").fill("ทดสอบ ระบบ");
   await page.getByLabel("เบอร์โทร").fill("0812345678");
   await page.getByLabel("อีเมล").fill("customer@example.com");

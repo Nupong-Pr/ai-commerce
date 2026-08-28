@@ -156,15 +156,34 @@ export const getOrderById = cache(async (id: string): Promise<OrderDTO | null> =
   return toOrderDTO(row);
 });
 
-/** All orders (admin), newest first. */
-export const getAdminOrders = cache(async (): Promise<OrderDTO[]> => {
-  await requireAdmin();
-  const rows = await prisma.order.findMany({
-    orderBy: { createdAt: "desc" },
-    include: orderInclude,
-  });
-  return rows.map(toOrderDTO);
-});
+export const ADMIN_ORDER_PAGE_SIZE = 20;
+
+export type AdminOrderListResult = {
+  items: OrderDTO[];
+  total: number;
+  page: number;
+  pageCount: number;
+};
+
+/** All orders (admin), newest first, paginated. `page` is clamped to range. */
+export const getAdminOrders = cache(
+  async (page = 1): Promise<AdminOrderListResult> => {
+    await requireAdmin();
+
+    const total = await prisma.order.count();
+    const pageCount = Math.max(1, Math.ceil(total / ADMIN_ORDER_PAGE_SIZE));
+    const current = Math.min(Math.max(1, Math.floor(page) || 1), pageCount);
+
+    const rows = await prisma.order.findMany({
+      orderBy: { createdAt: "desc" },
+      include: orderInclude,
+      skip: (current - 1) * ADMIN_ORDER_PAGE_SIZE,
+      take: ADMIN_ORDER_PAGE_SIZE,
+    });
+
+    return { items: rows.map(toOrderDTO), total, page: current, pageCount };
+  },
+);
 
 export type DashboardStats = {
   orderCount: number;

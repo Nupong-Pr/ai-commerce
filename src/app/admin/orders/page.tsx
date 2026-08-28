@@ -2,17 +2,26 @@ import Link from "next/link";
 import { getAdminOrders } from "@/lib/dal";
 import { OrderStatusSelect } from "@/components/admin/order-status-select";
 import { OrderStatusBadge } from "@/components/order/order-status-badge";
+import { Pagination } from "@/components/storefront/pagination";
 import { formatBaht, formatThaiDateTime, orderCode } from "@/lib/utils";
 
 export const metadata = { title: "คำสั่งซื้อ" };
 
-export default async function AdminOrdersPage() {
-  const orders = await getAdminOrders();
+export default async function AdminOrdersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page } = await searchParams;
+  const requested = Number.parseInt(page ?? "1", 10);
+  const { items, total, page: current, pageCount } = await getAdminOrders(
+    Number.isNaN(requested) ? 1 : requested,
+  );
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-xl font-bold tracking-tight text-gray-900">
-        คำสั่งซื้อ ({orders.length})
+        คำสั่งซื้อ ({total})
       </h1>
 
       <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
@@ -28,7 +37,7 @@ export default async function AdminOrdersPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {orders.map((order) => (
+            {items.map((order) => (
               <tr key={order.id}>
                 <td className="px-4 py-3">
                   <Link
@@ -55,7 +64,7 @@ export default async function AdminOrdersPage() {
                 </td>
               </tr>
             ))}
-            {orders.length === 0 ? (
+            {items.length === 0 ? (
               <tr>
                 <td colSpan={6} className="px-4 py-10 text-center text-gray-500">
                   ยังไม่มีคำสั่งซื้อ
@@ -65,6 +74,8 @@ export default async function AdminOrdersPage() {
           </tbody>
         </table>
       </div>
+
+      <Pagination page={current} pageCount={pageCount} />
     </div>
   );
 }

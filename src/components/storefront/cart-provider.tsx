@@ -6,7 +6,6 @@ import {
   useEffect,
   useMemo,
   useReducer,
-  useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
@@ -18,9 +17,21 @@ import {
   emptyCart,
   sanitize,
   type CartItem,
+  type CartState,
 } from "@/lib/cart";
 
 const STORAGE_KEY = "ai-commerce-cart-v1";
+
+/** Read + sanitize the persisted cart. Runs once as the reducer's lazy init. */
+function loadCart(): CartState {
+  if (typeof window === "undefined") return emptyCart;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    return raw ? sanitize(JSON.parse(raw)) : emptyCart;
+  } catch {
+    return emptyCart;
+  }
+}
 
 const emptySubscribe = () => () => {};
 /** SSR-safe "are we on the client yet" — no setState in an effect. */
@@ -49,25 +60,14 @@ type CartContextValue = {
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(cartReducer, emptyCart);
+  // Lazy init reads localStorage synchronously on the client's first render, so
+  // there is no window where an effect could persist an empty cart over it.
+  // SSR / hydration render returns emptyCart; consumers gate on `hydrated`.
+  const [state, dispatch] = useReducer(cartReducer, undefined, loadCart);
   const [isOpen, setIsOpen] = useState(false);
-  const loadedRef = useRef(false);
   const hydrated = useHydrated();
 
-  // Load once on mount (dispatch in an effect is fine; only setState is flagged).
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) dispatch({ type: "HYDRATE", state: sanitize(JSON.parse(raw)) });
-    } catch {
-      /* corrupt or unavailable storage — start empty */
-    }
-    loadedRef.current = true;
-  }, []);
-
-  // Persist after the initial load has run, so we never clobber stored state.
-  useEffect(() => {
-    if (!loadedRef.current) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {

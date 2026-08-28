@@ -1,20 +1,60 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
 
-/**
- * Placeholder for the RAG assistant. Phase 4 replaces the panel body with a
- * streaming `useChat` conversation wired to /api/chat.
- */
+const SUGGESTIONS = ["รองเท้าวิ่งมีรุ่นไหนบ้าง", "กระเป๋าเป้ราคาเท่าไหร่", "มีเสื้อฮู้ดดี้ไหม"];
+
+const PRODUCT_PATH_SPLIT = /(\/products\/[a-zA-Z0-9]+)/g;
+const PRODUCT_PATH_EXACT = /^\/products\/[a-zA-Z0-9]+$/;
+
+/** Render assistant text, turning /products/<id> mentions into real links. */
+function renderText(text: string) {
+  return text.split(PRODUCT_PATH_SPLIT).map((part, i) =>
+    PRODUCT_PATH_EXACT.test(part) ? (
+      <Link
+        key={i}
+        href={part}
+        className="font-medium text-gray-900 underline underline-offset-2"
+      >
+        {part}
+      </Link>
+    ) : (
+      <Fragment key={i}>{part}</Fragment>
+    ),
+  );
+}
+
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
+  const [input, setInput] = useState("");
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const { messages, sendMessage, status, error, stop } = useChat({
+    transport: new DefaultChatTransport({ api: "/api/chat" }),
+  });
+
+  const busy = status === "submitted" || status === "streaming";
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+  }, [messages, status]);
+
+  function submit(text: string) {
+    const trimmed = text.trim();
+    if (!trimmed || busy) return;
+    sendMessage({ text: trimmed });
+    setInput("");
+  }
 
   return (
     <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-3">
       {open ? (
-        <div className="w-80 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl">
+        <div className="flex h-[30rem] w-[22rem] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl">
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-            <span className="text-sm font-semibold text-gray-900">ผู้ช่วย AI</span>
+            <span className="text-sm font-semibold text-gray-900">ผู้ช่วย AI แนะนำสินค้า</span>
             <button
               type="button"
               onClick={() => setOpen(false)}
@@ -26,9 +66,101 @@ export function ChatWidget() {
               </svg>
             </button>
           </div>
-          <div className="px-4 py-6 text-center text-sm text-gray-500">
-            ผู้ช่วย AI สำหรับถามเรื่องสินค้ากำลังจะมาเร็ว ๆ นี้
+
+          <div
+            ref={scrollRef}
+            className="chat-scroll min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4"
+          >
+            {messages.length === 0 ? (
+              <div className="space-y-3">
+                <p className="text-sm text-gray-500">
+                  ถามเกี่ยวกับสินค้าในร้านได้เลยค่ะ เช่น ราคา สต๊อก หรือแนะนำสินค้า
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {SUGGESTIONS.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => submit(s)}
+                      className="rounded-full border border-gray-200 px-3 py-1 text-xs text-gray-600 hover:bg-gray-50"
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {messages.map((message) => {
+              const text = message.parts
+                .filter((p) => p.type === "text")
+                .map((p) => ("text" in p ? p.text : ""))
+                .join("");
+              const mine = message.role === "user";
+              return (
+                <div key={message.id} className={mine ? "text-right" : "text-left"}>
+                  <div
+                    className={
+                      "inline-block max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm " +
+                      (mine
+                        ? "bg-gray-900 text-white"
+                        : "bg-gray-100 text-gray-800")
+                    }
+                  >
+                    {mine ? text : renderText(text)}
+                  </div>
+                </div>
+              );
+            })}
+
+            {status === "submitted" ? (
+              <div className="text-left">
+                <div className="inline-block rounded-2xl bg-gray-100 px-3 py-2 text-sm text-gray-400">
+                  กำลังพิมพ์…
+                </div>
+              </div>
+            ) : null}
+
+            {error ? (
+              <div className="text-left">
+                <div className="inline-block max-w-[85%] rounded-2xl bg-red-50 px-3 py-2 text-sm text-red-700">
+                  ขออภัยค่ะ ตอนนี้ผู้ช่วย AI ไม่พร้อมใช้งานชั่วคราว กรุณาลองใหม่อีกครั้ง
+                </div>
+              </div>
+            ) : null}
           </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit(input);
+            }}
+            className="flex items-center gap-2 border-t border-gray-100 px-3 py-3"
+          >
+            <input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="พิมพ์คำถามเกี่ยวกับสินค้า…"
+              className="h-9 flex-1 rounded-full border border-gray-300 px-3 text-sm text-gray-900 placeholder:text-gray-400 focus-visible:border-gray-900 focus-visible:outline-none"
+            />
+            {busy ? (
+              <button
+                type="button"
+                onClick={() => stop()}
+                className="h-9 shrink-0 rounded-full bg-gray-200 px-3 text-sm text-gray-700 hover:bg-gray-300"
+              >
+                หยุด
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={!input.trim()}
+                className="h-9 shrink-0 rounded-full bg-gray-900 px-4 text-sm text-white hover:bg-gray-700 disabled:opacity-40"
+              >
+                ส่ง
+              </button>
+            )}
+          </form>
         </div>
       ) : null}
 

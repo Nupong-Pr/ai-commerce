@@ -11,10 +11,11 @@ Following the plan at `~/.claude/plans/c-users-a1o1t-downloads-prd-ecommerce-m-a
 
 - **Done & committed:** Phase 0 (infra/tooling), Phase 1 (Auth.js credentials auth),
   Phase 2 (storefront browse/search/filter, client cart, admin product + category CRUD,
-  MinIO image upload), the `/` marketing landing page, and Phase 3 (checkout +
+  MinIO image upload), the `/` marketing landing page, Phase 3 (checkout +
   stock-decrementing order transaction, `/orders` history, admin order list + status
-  workflow, sales dashboard).
-- **Next:** Phase 4 (AI chat / RAG / OpenWebUI) and Phase 5 (deploy prep).
+  workflow, sales dashboard), and Phase 4 (RAG chat widget: `contains`-scan retrieval,
+  `/api/chat` streaming route, deterministic mock provider + OpenWebUI path).
+- **Next:** Phase 5 (deploy prep — Dockerfile, `.env.example` finalize, README swap notes).
 - Work phase by phase; stop for review at each phase boundary.
 
 ## Commands
@@ -29,6 +30,7 @@ npm run typecheck         # tsc --noEmit
 npm run lint              # eslint (flat config)
 npm test                  # vitest run (unit)
 npm run test:e2e          # playwright
+npm run eval:chat         # chat accuracy over fixture Q&A (needs `npm run dev` running)
 npm run db:studio         # Prisma Studio
 ```
 
@@ -49,7 +51,7 @@ Next.js **16.3.3** (App Router), React 19.2, Tailwind v4, TypeScript strict. Pat
 - **Orders:** `createOrder` (`src/lib/actions/order.ts`) — the checkout form calls it with `{shipping, items:[{productId,quantity}]}`; it re-reads prices/stock in a `prisma.$transaction`, decrements stock with a `gte` guard, snapshots prices onto `OrderItem`s. Pure pieces: `src/lib/order-pricing.ts` (`priceOrder`, throws `CheckoutError`) + `src/lib/order-status.ts` (`canTransition`, labels, badges) — both unit-tested. `POST/GET /api/orders`, `GET /api/orders/[id]`, `PUT /api/admin/orders/[id]` mirror the actions.
 - **Admin:** `src/app/admin/` (role-gated layout). Product + category CRUD, order list + `OrderStatusSelect` (`updateOrderStatus` guards transitions), and the `/admin` dashboard (revenue / order counts / low-stock via Prisma aggregates in `getDashboardStats`).
 - **Storage:** `src/lib/storage.ts` is the only S3-aware module. `POST /api/uploads` (admin) issues a presigned PUT to MinIO; browser uploads directly. MinIO → Garage later via `S3_*` env only.
-- **AI chat:** `src/components/storefront/chat-widget.tsx` is a placeholder until Phase 4 (Vercel AI SDK + `@ai-sdk/openai-compatible` against OpenWebUI, mock provider locally).
+- **AI chat:** `chat-widget.tsx` uses `useChat` (`DefaultChatTransport` → `POST /api/chat`). The route Zod-validates the body, runs `retrieveProducts` (`src/lib/ai/retrieval.ts` — tokenised `contains` OR-scan + pure `rankProducts`), then: `AI_PROVIDER=mock` (default) streams `buildMockAnswer` deterministically; `openwebui` calls `streamText` against `@ai-sdk/openai-compatible`, with an `onError` fallback so a provider failure never 500s. Pure bits (`rankProducts`, `tokenizeQuery`, `buildMockAnswer`, chat Zod) are unit-tested; `npm run eval:chat` scores a fixture Q&A set against a running server.
 - **UI:** small primitives in `src/components/ui/` (`Button` + `buttonClasses` for link-as-button). Thai copy throughout. Prices via `formatBaht` in `src/lib/utils.ts`.
 
 ## Landing page design

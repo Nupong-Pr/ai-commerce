@@ -15,6 +15,9 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // `server-only` is a build-time guard with no Node entry; stub it so
+      // server modules can be unit-tested for their pure exports.
+      "server-only": fileURLToPath(new URL("./vitest.server-only-stub.ts", import.meta.url)),
     },
   },
 });

@@ -55,6 +55,51 @@ services:
       echo 'bucket ai-commerce ready';
       "
 
+  # --- App image, opt-in ---------------------------------------------------
+  # `docker compose up -d`                    -> just postgres + minio (dev infra)
+  # `docker compose --profile app up --build` -> also build & run the app
+  #
+  # Both services below read `.env` (run `cp .env.example .env` first) and only
+  # override the hostnames that differ inside the compose network. Real deploys
+  # inject env through Dokploy, not this file.
+  migrate:
+    profiles: ["app"]
+    build:
+      context: .
+      target: migrator
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://ai_commerce:ai_commerce@postgres:5432/ai_commerce?schema=public
+      DIRECT_DATABASE_URL: postgresql://ai_commerce:ai_commerce@postgres:5432/ai_commerce?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    profiles: ["app"]
+    build:
+      context: .
+      target: runner
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://ai_commerce:ai_commerce@postgres:5432/ai_commerce?schema=public
+      DIRECT_DATABASE_URL: postgresql://ai_commerce:ai_commerce@postgres:5432/ai_commerce?schema=public
+      S3_ENDPOINT: http://minio:9000
+      # S3_PUBLIC_URL stays as-is in .env — browsers load images from the host.
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
+
 volumes:
   pgdata:
   miniodata:

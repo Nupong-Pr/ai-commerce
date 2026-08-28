@@ -9,13 +9,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Following the plan at `~/.claude/plans/c-users-a1o1t-downloads-prd-ecommerce-m-abundant-rabin.md`
 (full-stack Thai e-commerce MVP + AI product assistant, per `~/Downloads/prd-ecommerce-mvp.md`).
 
-- **Done & committed:** Phase 0 (infra/tooling), Phase 1 (Auth.js credentials auth),
-  Phase 2 (storefront browse/search/filter, client cart, admin product + category CRUD,
-  MinIO image upload), the `/` marketing landing page, Phase 3 (checkout +
-  stock-decrementing order transaction, `/orders` history, admin order list + status
-  workflow, sales dashboard), and Phase 4 (RAG chat widget: `contains`-scan retrieval,
-  `/api/chat` streaming route, deterministic mock provider + OpenWebUI path).
-- **Next:** Phase 5 (deploy prep — Dockerfile, `.env.example` finalize, README swap notes).
+All five MVP phases are **done & committed**: Phase 0 (infra/tooling), Phase 1
+(Auth.js credentials auth), Phase 2 (storefront browse/search/filter, client cart,
+admin product + category CRUD, MinIO image upload) + the `/` landing page, Phase 3
+(checkout + stock-decrementing order transaction, `/orders` history, admin order
+workflow, sales dashboard), Phase 4 (RAG chat widget: `contains`-scan retrieval,
+rate-limited `/api/chat` streaming route, mock provider + OpenWebUI path), and
+Phase 5 (multi-stage `Dockerfile` + `.dockerignore`, `docker compose --profile app`,
+env-configurable image host, `directUrl` for Neon, README deploy + swap notes).
+
+Post-MVP wiring (all env-only, see README): local Postgres → Neon, MinIO → Garage,
+mock AI → OpenWebUI. Follow-ups noted in review: pagination on `getAdminOrders`.
 - Work phase by phase; stop for review at each phase boundary.
 
 ## Commands
@@ -32,6 +36,7 @@ npm test                  # vitest run (unit)
 npm run test:e2e          # playwright
 npm run eval:chat         # chat accuracy over fixture Q&A (needs `npm run dev` running)
 npm run db:studio         # Prisma Studio
+docker compose --profile app up --build   # build + run the standalone image (migrate + app) locally
 ```
 
 - Seed logins: `admin@example.com` / `customer@example.com`, password `password123`.

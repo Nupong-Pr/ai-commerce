@@ -1,0 +1,30 @@
+# VCS / tooling
+.git
+.gitignore
+.github
+.vscode
+.claude
+
+# deps & build output (rebuilt inside the image)
+node_modules
+.next
+out
+build
+coverage
+playwright-report
+test-results
+
+# local env & secrets — provided at runtime, never baked in
+.env
+.env.*
+!.env.example
+
+# dev-only assets
+e2e
+design
+*.md
+!README.md
+docker-compose.yml
+Dockerfile
+.dockerignore
+npm-debug.log*

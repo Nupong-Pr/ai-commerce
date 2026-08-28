@@ -11,10 +11,10 @@ Following the plan at `~/.claude/plans/c-users-a1o1t-downloads-prd-ecommerce-m-a
 
 - **Done & committed:** Phase 0 (infra/tooling), Phase 1 (Auth.js credentials auth),
   Phase 2 (storefront browse/search/filter, client cart, admin product + category CRUD,
-  MinIO image upload), and the `/` marketing landing page.
-- **Next:** Phase 3 — checkout + order creation (stock-decrementing transaction),
-  order history, admin order management + sales dashboard. Then Phase 4 (AI chat / RAG /
-  OpenWebUI) and Phase 5 (deploy prep).
+  MinIO image upload), the `/` marketing landing page, and Phase 3 (checkout +
+  stock-decrementing order transaction, `/orders` history, admin order list + status
+  workflow, sales dashboard).
+- **Next:** Phase 4 (AI chat / RAG / OpenWebUI) and Phase 5 (deploy prep).
 - Work phase by phase; stop for review at each phase boundary.
 
 ## Commands
@@ -44,9 +44,10 @@ Next.js **16.3.3** (App Router), React 19.2, Tailwind v4, TypeScript strict. Pat
 - **DB:** Prisma 6 + Postgres. Schema in `prisma/schema.prisma`; HMR-safe client in `src/lib/prisma.ts`. Local Postgres now → Neon later via `DATABASE_URL` only (add `@prisma/adapter-neon` in `prisma.ts` at that point).
 - **Auth:** Auth.js v5 (`next-auth@beta`), Credentials + bcrypt, JWT sessions, `role` on the token. Split config: `src/auth.config.ts` (edge-safe) + `src/auth.ts` (Node). `proxy.ts` gates `/admin`, `/checkout`, `/orders`. Server-side re-checks via `src/lib/dal.ts` (`requireUser` / `requireAdmin`, React `cache`).
 - **Data access:** all reads go through `src/lib/dal.ts` (`server-only`, cached) returning DTOs from `src/lib/dto.ts` (Prisma `Decimal` → `number` before crossing to Client Components). Pure query builders in `src/lib/product-query.ts` (unit-tested). Mutations are server actions in `src/lib/actions/*` — always `requireAdmin()` + Zod (`src/lib/validations/*`) inside each.
-- **Storefront:** route group `src/app/(storefront)/`. `/` = landing page, `/products` = list (URL-driven search `?q=` / `?category=` / `?sort=` / `?page=`), `/products/[id]` = detail, `/cart`, `/checkout` (Phase 3).
+- **Storefront:** route group `src/app/(storefront)/`. `/` = landing page, `/products` = list (URL-driven search `?q=` / `?category=` / `?sort=` / `?page=`), `/products/[id]` = detail, `/cart`, `/checkout` + `/checkout/success/[orderId]`, `/orders` + `/orders/[id]` (own orders).
 - **Cart:** client-only. Pure reducer `src/lib/cart.ts`; `CartProvider` (`src/components/storefront/cart-provider.tsx`) persists to `localStorage`, SSR-safe via `useSyncExternalStore`. Becomes an `Order` at checkout — no cart tables.
-- **Admin:** `src/app/admin/` (role-gated layout). Product + category CRUD live; `/admin/orders` and the dashboard are Phase 3 stubs.
+- **Orders:** `createOrder` (`src/lib/actions/order.ts`) — the checkout form calls it with `{shipping, items:[{productId,quantity}]}`; it re-reads prices/stock in a `prisma.$transaction`, decrements stock with a `gte` guard, snapshots prices onto `OrderItem`s. Pure pieces: `src/lib/order-pricing.ts` (`priceOrder`, throws `CheckoutError`) + `src/lib/order-status.ts` (`canTransition`, labels, badges) — both unit-tested. `POST/GET /api/orders`, `GET /api/orders/[id]`, `PUT /api/admin/orders/[id]` mirror the actions.
+- **Admin:** `src/app/admin/` (role-gated layout). Product + category CRUD, order list + `OrderStatusSelect` (`updateOrderStatus` guards transitions), and the `/admin` dashboard (revenue / order counts / low-stock via Prisma aggregates in `getDashboardStats`).
 - **Storage:** `src/lib/storage.ts` is the only S3-aware module. `POST /api/uploads` (admin) issues a presigned PUT to MinIO; browser uploads directly. MinIO → Garage later via `S3_*` env only.
 - **AI chat:** `src/components/storefront/chat-widget.tsx` is a placeholder until Phase 4 (Vercel AI SDK + `@ai-sdk/openai-compatible` against OpenWebUI, mock provider locally).
 - **UI:** small primitives in `src/components/ui/` (`Button` + `buttonClasses` for link-as-button). Thai copy throughout. Prices via `formatBaht` in `src/lib/utils.ts`.

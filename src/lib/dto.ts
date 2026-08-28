@@ -1,4 +1,11 @@
-import type { Category, Product } from "@prisma/client";
+import type {
+  Category,
+  Order,
+  OrderItem,
+  OrderStatus,
+  PaymentMethod,
+  Product,
+} from "@prisma/client";
 
 /**
  * Prisma `Decimal` and `Date` do not serialize across the Server/Client
@@ -42,6 +49,60 @@ export function toProductDTO(
     categoryId: p.categoryId,
     categoryName: p.category?.name,
     categorySlug: p.category?.slug,
+  };
+}
+
+export type OrderItemDTO = {
+  id: string;
+  productId: string;
+  name: string;
+  price: number;
+  quantity: number;
+  imageUrl: string | null;
+  productActive: boolean;
+};
+
+export type OrderDTO = {
+  id: string;
+  status: OrderStatus;
+  paymentMethod: PaymentMethod;
+  totalPrice: number;
+  customerName: string;
+  phone: string;
+  email: string;
+  address: string;
+  itemCount: number;
+  items: OrderItemDTO[];
+  createdAt: string;
+};
+
+type OrderItemRow = OrderItem & {
+  product?: Pick<Product, "name" | "imageUrl" | "isActive"> | null;
+};
+
+export function toOrderDTO(
+  o: Order & { items: OrderItemRow[] },
+): OrderDTO {
+  return {
+    id: o.id,
+    status: o.status,
+    paymentMethod: o.paymentMethod,
+    totalPrice: Number(o.totalPrice),
+    customerName: o.customerName,
+    phone: o.phone,
+    email: o.email,
+    address: o.address,
+    itemCount: o.items.reduce((n, i) => n + i.quantity, 0),
+    items: o.items.map((i) => ({
+      id: i.id,
+      productId: i.productId,
+      name: i.product?.name ?? "(สินค้าถูกลบแล้ว)",
+      price: Number(i.price),
+      quantity: i.quantity,
+      imageUrl: i.product?.imageUrl ?? null,
+      productActive: i.product?.isActive ?? false,
+    })),
+    createdAt: o.createdAt.toISOString(),
   };
 }
 

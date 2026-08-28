@@ -6,8 +6,10 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import {
   toCategoryDTO,
+  toOrderDTO,
   toProductDTO,
   type CategoryDTO,
+  type OrderDTO,
   type ProductDTO,
 } from "@/lib/dto";
 import {
@@ -122,3 +124,79 @@ export const getAdminProducts = cache(async (): Promise<ProductDTO[]> => {
 });
 
 export const getAdminProductById = getProductById;
+
+/* -------------------------------------------------------------------------- */
+/*  Orders                                                                     */
+/* -------------------------------------------------------------------------- */
+
+const orderInclude = {
+  items: {
+    include: { product: { select: { name: true, imageUrl: true, isActive: true } } },
+  },
+} as const;
+
+/** Orders for the signed-in user, newest first. */
+export const getMyOrders = cache(async (): Promise<OrderDTO[]> => {
+  const user = await requireUser();
+  const rows = await prisma.order.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "desc" },
+    include: orderInclude,
+  });
+  return rows.map(toOrderDTO);
+});
+
+/** A single order — visible to its owner or to any admin. Null if neither. */
+export const getOrderById = cache(async (id: string): Promise<OrderDTO | null> => {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const row = await prisma.order.findUnique({ where: { id }, include: orderInclude });
+  if (!row) return null;
+  if (row.userId !== user.id && user.role !== "ADMIN") return null;
+  return toOrderDTO(row);
+});
+
+/** All orders (admin), newest first. */
+export const getAdminOrders = cache(async (): Promise<OrderDTO[]> => {
+  await requireAdmin();
+  const rows = await prisma.order.findMany({
+    orderBy: { createdAt: "desc" },
+    include: orderInclude,
+  });
+  return rows.map(toOrderDTO);
+});
+
+export type DashboardStats = {
+  orderCount: number;
+  pendingCount: number;
+  revenue: number;
+  productCount: number;
+  lowStock: { id: string; name: string; stock: number }[];
+};
+
+export const getDashboardStats = cache(async (): Promise<DashboardStats> => {
+  await requireAdmin();
+  const [orderCount, pendingCount, revenueAgg, productCount, lowStock] =
+    await Promise.all([
+      prisma.order.count(),
+      prisma.order.count({ where: { status: "PENDING" } }),
+      prisma.order.aggregate({
+        _sum: { totalPrice: true },
+        where: { status: { not: "CANCELLED" } },
+      }),
+      prisma.product.count(),
+      prisma.product.findMany({
+        where: { isActive: true, stock: { lte: 5 } },
+        orderBy: { stock: "asc" },
+        take: 10,
+        select: { id: true, name: true, stock: true },
+      }),
+    ]);
+  return {
+    orderCount,
+    pendingCount,
+    revenue: Number(revenueAgg._sum.totalPrice ?? 0),
+    productCount,
+    lowStock,
+  };
+});

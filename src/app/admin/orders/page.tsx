@@ -1,11 +1,69 @@
+import Link from "next/link";
+import { getAdminOrders } from "@/lib/dal";
+import { OrderStatusSelect } from "@/components/admin/order-status-select";
+import { OrderStatusBadge } from "@/components/order/order-status-badge";
+import { formatBaht, formatThaiDateTime, orderCode } from "@/lib/utils";
+
 export const metadata = { title: "คำสั่งซื้อ" };
 
-export default function AdminOrdersStub() {
+export default async function AdminOrdersPage() {
+  const orders = await getAdminOrders();
+
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-bold tracking-tight text-gray-900">คำสั่งซื้อ</h1>
-      <div className="rounded-xl border border-dashed border-gray-300 bg-white p-10 text-center text-sm text-gray-500">
-        การจัดการคำสั่งซื้อ (ดูรายการ / เปลี่ยนสถานะ) จะมาในเฟสถัดไป
+    <div className="flex flex-col gap-6">
+      <h1 className="text-xl font-bold tracking-tight text-gray-900">
+        คำสั่งซื้อ ({orders.length})
+      </h1>
+
+      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+        <table className="w-full text-sm">
+          <thead className="border-b border-gray-200 bg-gray-50 text-left text-xs uppercase text-gray-500">
+            <tr>
+              <th className="px-4 py-3 font-medium">คำสั่งซื้อ</th>
+              <th className="px-4 py-3 font-medium">ลูกค้า</th>
+              <th className="px-4 py-3 font-medium">วันที่</th>
+              <th className="px-4 py-3 font-medium">ยอด</th>
+              <th className="px-4 py-3 font-medium">สถานะ</th>
+              <th className="px-4 py-3" />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-gray-100">
+            {orders.map((order) => (
+              <tr key={order.id}>
+                <td className="px-4 py-3">
+                  <Link
+                    href={`/admin/orders/${order.id}`}
+                    className="font-medium text-gray-900 hover:underline"
+                  >
+                    #{orderCode(order.id)}
+                  </Link>
+                  <div className="text-xs text-gray-400">{order.itemCount} ชิ้น</div>
+                </td>
+                <td className="px-4 py-3 text-gray-600">
+                  <div>{order.customerName}</div>
+                  <div className="text-xs text-gray-400">{order.phone}</div>
+                </td>
+                <td className="px-4 py-3 text-gray-600">{formatThaiDateTime(order.createdAt)}</td>
+                <td className="px-4 py-3 text-gray-600">{formatBaht(order.totalPrice)}</td>
+                <td className="px-4 py-3">
+                  <OrderStatusBadge status={order.status} />
+                </td>
+                <td className="px-4 py-3">
+                  <div className="flex justify-end">
+                    <OrderStatusSelect orderId={order.id} status={order.status} />
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {orders.length === 0 ? (
+              <tr>
+                <td colSpan={6} className="px-4 py-10 text-center text-gray-500">
+                  ยังไม่มีคำสั่งซื้อ
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
       </div>
     </div>
   );

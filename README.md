@@ -62,10 +62,41 @@ Each is an **env-only** change (no code, except the one Prisma adapter line):
 
 | From (local) | To (prod) | What to change |
 |---|---|---|
-| Docker Postgres | **Neon** | `DATABASE_URL` = pooled `-pooler` URL, `DIRECT_DATABASE_URL` = direct URL. Add `@prisma/adapter-neon` + `@neondatabase/serverless` and pass a `PrismaNeon` adapter in `src/lib/prisma.ts` (a comment there marks the spot). |
+| Docker Postgres | **Neon** | `DATABASE_URL` = pooled `-pooler` URL with `?sslmode=require&pgbouncer=true`, `DIRECT_DATABASE_URL` = direct (non-pooler) URL with `?sslmode=require`. No code change — the app is a long-lived Node server, so plain Prisma over TCP is enough (a driver adapter is only needed on an edge runtime). |
 | MinIO | **Garage** | `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET`, `S3_PUBLIC_URL`. Keep `S3_FORCE_PATH_STYLE=true`. The public host is picked up by `next.config.ts` automatically. |
 | Mock AI | **OpenWebUI** | `AI_PROVIDER=openwebui`, `OPENWEBUI_API_URL`, `OPENWEBUI_API_KEY`, `AI_MODEL`. A provider outage degrades to a fallback message — it never 500s the page. |
 
 Also for production: generate fresh `AUTH_SECRET` and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`
 (`openssl rand -base64 32`), keep the encryption key **identical across all instances**,
 and set `AUTH_TRUST_HOST=true` behind the proxy.
+
+## Deploy on Dokploy (Nixpacks)
+
+An alternative to the Docker path — Dokploy builds the app with Nixpacks
+(`nixpacks.toml` in the repo root) and the `Dockerfile` is ignored. Create an
+**Application** (not a Compose service) and set:
+
+| Setting | Value |
+|---|---|
+| Build type | **Nixpacks** |
+| Pre-deploy command | `npx prisma migrate deploy` |
+| Port | `3000` |
+| Health check path | `/api/health` |
+| Domain | your domain + HTTPS (Let's Encrypt) |
+
+`nixpacks.toml` pins Node 22, runs `prisma generate` before `next build`, and
+starts with `next start` (which honours the `PORT` Dokploy injects). The
+pre-deploy command applies migrations against `DIRECT_DATABASE_URL` before the
+new container serves traffic.
+
+Set every variable from `.env.example` in the Dokploy env editor with real
+values — notably `NODE_ENV=production`, the Neon `DATABASE_URL` /
+`DIRECT_DATABASE_URL` pair (see the swap table above), fresh `AUTH_SECRET` /
+`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`, `AUTH_TRUST_HOST=true`, and the `S3_*`
+group. `sharp` ships as a dependency so `next start` can optimise product images.
+
+One-time seed after the first deploy, from the Dokploy container terminal:
+
+```bash
+npm run db:seed:prod
+```

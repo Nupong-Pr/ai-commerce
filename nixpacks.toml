@@ -1,0 +1,14 @@
+# Nixpacks build for Dokploy. Pins Node 22 (Next 16) and generates the Prisma
+# client before the Next build. Migrations run separately as the Dokploy
+# pre-deploy command (`npx prisma migrate deploy`).
+[phases.setup]
+nixPkgs = ["nodejs_22", "openssl"]
+
+[phases.install]
+cmds = ["npm ci"]
+
+[phases.build]
+cmds = ["npx prisma generate", "npm run build"]
+
+[start]
+cmd = "npm run start"
